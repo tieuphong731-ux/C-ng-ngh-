@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập môn Công nghệ cuối kì 1</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Nunito phù hợp với học sinh tiểu học -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0f9ff;
+            color: #1e293b;
+        }
+        .question-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .question-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+        }
+        /* Hiệu ứng cho kéo thả */
+        .drag-chip {
+            cursor: grab;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .drag-chip:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+        .drag-chip.selected-chip {
+            ring: 3px;
+            background-color: #0284c7;
+            color: white;
+            border-color: #0369a1;
+            transform: scale(1.05);
+        }
+        .drop-zone {
+            min-width: 110px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            transition: all 0.2s ease;
+        }
+        .drop-zone.drag-over {
+            background-color: #bae6fd;
+            border-color: #0284c7;
+            transform: scale(1.03);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-2 rounded-2xl shadow-md text-sky-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Ôn tập môn Công nghệ cuối kì 1</h1>
+                    <p class="text-sky-100 text-xs sm:text-sm font-medium">Lớp 3A10 • Năm học 2026 - 2027 • Trường Tiểu học Ninh Mỹ</p>
+                </div>
+            </div>
+            <!-- Bộ đếm điểm nhanh -->
+            <div class="bg-white/20 backdrop-blur-sm px-4 py-2 rounded-xl flex items-center gap-3 border border-white/30">
+                <span class="text-sm font-bold">Số câu đúng:</span>
+                <span id="global-score" class="bg-amber-400 text-amber-950 font-extrabold px-2.5 py-0.5 rounded-lg text-sm">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6">
+        
+        <!-- Tabs chọn 3 Mục ôn tập -->
+        <div class="flex flex-wrap gap-2 sm:gap-4 justify-center mb-8">
+            <button onclick="switchTab('muc1')" id="tab-muc1" class="tab-btn px-5 sm:px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base transition-all shadow-md bg-sky-600 text-white ring-4 ring-sky-200">
+                📝 Mục 1. Trắc nghiệm
+            </button>
+            <button onclick="switchTab('muc2')" id="tab-muc2" class="tab-btn px-5 sm:px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base transition-all shadow-sm bg-white text-slate-600 hover:bg-sky-50 border border-slate-200">
+                🧩 Mục 2. Điền khuyết (Kéo thả)
+            </button>
+            <button onclick="switchTab('muc3')" id="tab-muc3" class="tab-btn px-5 sm:px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base transition-all shadow-sm bg-white text-slate-600 hover:bg-sky-50 border border-slate-200">
+                ✍️ Mục 3. Tự luận
+            </button>
+        </div>
+
+        <!-- Container hiển thị nội dung -->
+        <div id="quiz-container" class="space-y-6"></div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-5xl mx-auto px-4 text-center text-slate-600 text-sm sm:text-base">
+            <p class="font-bold text-sky-700">Chúc các em ôn tập thật tốt và đạt điểm cao! 🌟</p>
+        </div>
+    </footer>
+
+    <!-- Hộp thoại thông báo -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-24 opacity-0 transition-all duration-300 z-50 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 font-semibold text-sm">
+        <span id="toast-icon">ℹ️</span>
+        <span id="toast-message">Thông báo</span>
+    </div>
+
+    <script>
+        // Dữ liệu tổng hợp theo 3 Mục (kết hợp tài liệu gốc + câu hỏi mở rộng bám sát chương trình Công nghệ 3)
+        const bankData = {
+            muc1: {
+                title: "Mục 1. Toàn bộ các câu trắc nghiệm",
+                subtitle: "Bao gồm câu hỏi nhận biết, thông hiểu, phân loại và Đúng/Sai (có bổ sung câu hỏi mở rộng).",
+                questions: [
+                    {
+                        id: "mcq_1",
+                        type: "mcq",
+                        text: "Câu 1. Đâu KHÔNG phải là sản phẩm công nghệ?",
+                        options: ["Ô tô", "Quạt hộp", "Mặt trăng", "Bóng đèn"],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> <em>Mặt trăng</em> là đối tượng tự nhiên (có sẵn trong tự nhiên). Ô tô, quạt hộp, bóng đèn đều là sản phẩm công nghệ do con người chế tạo."
+                    },
+                    {
+                        id: "mcq_2",
+                        type: "mcq",
+                        text: "Câu 2. Những sản phẩm công nghệ trong gia đình thường dùng để phục vụ nhu cầu nào của con người?",
+                        options: [
+                            "Nhu cầu ăn, mặc.",
+                            "Nhu cầu nghỉ ngơi, học tập và giải trí.",
+                            "Nhu cầu ăn, mặc, nghỉ ngơi, học tập và giải trí."
+                        ],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Sản phẩm công nghệ trong gia đình rất đa dạng, phục vụ đầy đủ các nhu cầu từ <em>ăn, mặc đến nghỉ ngơi, học tập và giải trí</em>."
+                    },
+                    {
+                        id: "mcq_3",
+                        type: "mcq",
+                        text: "Câu 3. (Mở rộng) Đồ vật nào sau đây là đối tượng tự nhiên?",
+                        options: ["Cái bàn gỗ", "Cây phượng vĩ", "Quyển vở", "Chiếc cặp sách"],
+                        answer: 1,
+                        explanation: "<strong>Giải thích:</strong> <em>Cây phượng vĩ</em> sinh trưởng trong tự nhiên. Các đồ vật còn lại đều do con người làm ra."
+                    },
+                    {
+                        id: "mcq_4",
+                        type: "mcq",
+                        text: "Câu 4. Bộ phận nào của đèn học thực hiện nhiệm vụ nối đèn với nguồn điện?",
+                        options: ["Bóng đèn", "Dây nguồn", "Thân đèn", "Công tắc"],
+                        answer: 1,
+                        explanation: "<strong>Giải thích:</strong> <em>Dây nguồn</em> (kèm phích cắm) dẫn điện từ ổ cắm vào đèn học giúp đèn sáng."
+                    },
+                    {
+                        id: "mcq_5",
+                        type: "mcq",
+                        text: "Câu 5. Khi sử dụng đèn học, chúng ta cần lưu ý điều gì?",
+                        options: [
+                            "Đặt đèn trên bề mặt bàn bị ướt.",
+                            "Để ánh sáng đèn chiếu thẳng vào mắt.",
+                            "Điều chỉnh độ cao, độ sáng và hướng chiếu sáng của đèn cho phù hợp."
+                        ],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Điều chỉnh độ cao, độ sáng và hướng chiếu phù hợp giúp bảo vệ mắt và tránh chói mắt khi học bài."
+                    },
+                    {
+                        id: "mcq_6",
+                        type: "mcq",
+                        text: "Câu 6. Em hãy nêu tên của chiếc quạt trong hình dưới đây?",
+                        hasSvgFan: true,
+                        options: ["Quạt trần", "Quạt treo tường", "Quạt hộp", "Quạt để bàn"],
+                        answer: 0,
+                        explanation: "<strong>Giải thích:</strong> Quạt có 3 cánh dài gắn cố định trên trần nhà là <em>Quạt trần</em>."
+                    },
+                    {
+                        id: "mcq_7",
+                        type: "mcq",
+                        text: "Câu 7. Quạt điện có tác dụng chính là gì?",
+                        options: ["Tạo ra gió.", "Tạo ra gió, giúp làm mát.", "Chiếu sáng căn phòng."],
+                        answer: 1,
+                        explanation: "<strong>Giải thích:</strong> Quạt điện dùng điện năng làm quay cánh quạt, <em>tạo ra gió giúp làm mát</em>."
+                    },
+                    {
+                        id: "mcq_8",
+                        type: "mcq",
+                        text: "Câu 8. (Mở rộng) Để đảm bảo an toàn khi quạt điện đang quay, em KHÔNG nên làm gì?",
+                        options: [
+                            "Đứng cách xa quạt một khoảng an toàn.",
+                            "Thò tay hoặc vật lạ vào lồng quạt.",
+                            "Tắt quạt khi rời khỏi phòng."
+                        ],
+                        answer: 1,
+                        explanation: "<strong>Giải thích:</strong> Thò tay hoặc vật lạ vào lồng quạt khi cánh quạt đang quay rất dễ gây thương tích và làm hỏng quạt."
+                    },
+                    {
+                        id: "mcq_9",
+                        type: "mcq",
+                        text: "Câu 9. Máy thu thanh còn được gọi là gì?",
+                        options: ["Ti-vi", "Ka-ra-ô-kê", "Ra-đi-ô"],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Máy thu thanh (chỉ phát âm thanh ra loa) còn gọi là <em>ra-đi-ô</em>."
+                    },
+                    {
+                        id: "mcq_10",
+                        type: "mcq",
+                        text: "Câu 10. Bước 2 của quá trình sử dụng máy thu thanh là gì?",
+                        options: ["Bật công tắc nguồn.", "Điều chỉnh âm lượng.", "Chọn kênh phát thanh.", "Tắt nguồn khi không sử dụng."],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Thứ tự đúng: Bước 1: Bật công tắc nguồn → <strong>Bước 2: Chọn kênh phát thanh</strong> → Bước 3: Điều chỉnh âm lượng → Bước 4: Tắt nguồn."
+                    },
+                    {
+                        id: "mcq_11",
+                        type: "mcq",
+                        text: "Câu 11. Nội dung của chương trình phát thanh bao gồm:",
+                        options: [
+                            "Chỉ có tin tức thời sự.",
+                            "Chỉ có thông tin giải trí.",
+                            "Chỉ có chương trình giáo dục.",
+                            "Tin tức, thông tin giải trí, một số chương trình giáo dục."
+                        ],
+                        answer: 3,
+                        explanation: "<strong>Giải thích:</strong> Phát thanh cung cấp rất phong phú các nội dung từ <em>tin tức, giải trí đến giáo dục</em>."
+                    },
+                    {
+                        id: "mcq_12",
+                        type: "mcq",
+                        text: "Câu 12. Máy thu hình (Ti vi) dùng để làm gì?",
+                        options: [
+                            "Sản xuất các chương trình truyền hình.",
+                            "Xem các chương trình truyền hình.",
+                            "Nấu chín thức ăn."
+                        ],
+                        answer: 1,
+                        explanation: "<strong>Giải thích:</strong> Đài truyền hình sản xuất chương trình, còn <em>máy thu hình (tivi)</em> dùng để xem các chương trình truyền hình."
+                    },
+                    {
+                        id: "mcq_13",
+                        type: "mcq",
+                        text: "Câu 13. Bước 3 của quá trình sử dụng ti vi là gì?",
+                        options: ["Bật ti vi.", "Điều chỉnh âm lượng.", "Điều chỉnh kênh.", "Tắt ti vi khi không sử dụng."],
+                        answer: 1,
+                        explanation: "<strong>Giải thích:</strong> Bước 1: Bật ti vi → Bước 2: Điều chỉnh kênh → <strong>Bước 3: Điều chỉnh âm lượng</strong> → Bước 4: Tắt ti vi khi không dùng."
+                    },
+                    {
+                        id: "mcq_14",
+                        type: "mcq",
+                        text: "Câu 14. Khi xem truyền hình (ti vi), em nên ngồi như thế nào?",
+                        options: [
+                            "Ngồi gần sát màn hình ti-vi.",
+                            "Ngồi rất xa ti-vi.",
+                            "Ngồi xem vừa với khoảng cách và tầm mắt khi xem."
+                        ],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Ngồi vừa khoảng cách và ngang tầm mắt giúp bảo vệ thị lực tốt nhất."
+                    },
+                    {
+                        id: "mcq_15",
+                        type: "mcq",
+                        text: "Câu 15. (Mở rộng) Để tiết kiệm điện và đảm bảo an toàn, phát biểu nào sau đây là ĐÚNG?",
+                        options: [
+                            "Nên cắm thật nhiều đồ điện vào cùng một ổ cắm.",
+                            "Nên bật đèn sáng cả ban ngày dù phòng đã rất sáng.",
+                            "Nên tắt các thiết bị điện khi không sử dụng."
+                        ],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Tắt thiết bị điện khi không sử dụng vừa tiết kiệm điện vừa kéo dài tuổi thọ sản phẩm."
+                    },
+                    {
+                        id: "mcq_16",
+                        type: "mcq",
+                        text: "Câu 16. Tình huống nào sau đây có nguy cơ gây điện giật?",
+                        options: [
+                            "Chạm vào dây điện bị hở khi đang có điện.",
+                            "Để bàn là đang nóng gần người.",
+                            "Để tay vào hơi xì trên nắp nồi hầm.",
+                            "Để lửa gần bình gas."
+                        ],
+                        answer: 0,
+                        explanation: "<strong>Giải thích:</strong> Chạm vào dây điện hở khi có điện gây <em>điện giật</em>. Hai tình huống giữa gây bỏng nhiệt, tình huống cuối gây cháy nổ."
+                    },
+                    {
+                        id: "mcq_17",
+                        type: "mcq",
+                        text: "Câu 17. Nếu sử dụng sản phẩm công nghệ không đúng cách có thể xảy ra điều gì?",
+                        options: [
+                            "Làm sản phẩm hoạt động nhanh hơn.",
+                            "Giúp tiết kiệm tiền bạc.",
+                            "Gây hại cho sản phẩm và ảnh hưởng đến sức khỏe, tính mạng của con người."
+                        ],
+                        answer: 2,
+                        explanation: "<strong>Giải thích:</strong> Sử dụng sai cách vừa dễ làm hỏng thiết bị vừa gây mất an toàn cho con người."
+                    },
+                    {
+                        id: "mcq_18",
+                        type: "true_false",
+                        text: "Câu 18. Đúng ghi Đ, Sai ghi S (Về chức năng của Máy thu hình):",
+                        statements: [
+                            { text: "Sản xuất các chương trình truyền hình.", answer: "S" },
+                            { text: "Xem các chương trình truyền hình.", answer: "Đ" },
+                            { text: "Thu tín hiệu truyền hình.", answer: "Đ" },
+                            { text: "Chỉ thu tín hiệu âm thanh.", answer: "S" }
+                        ],
+                        explanation: "<strong>Giải thích:</strong> Đài truyền hình mới là nơi sản xuất. Máy thu thanh mới là thiết bị chỉ thu tín hiệu âm thanh."
+                    },
+                    {
+                        id: "mcq_19",
+                        type: "classify",
+                        text: "Câu 19. Phân loại các đối tượng sau vào nhóm Đối tượng tự nhiên hoặc Sản phẩm công nghệ:",
+                        items: [
+                            { name: "Con gà", category: "natural" },
+                            { name: "Đất", category: "natural" },
+                            { name: "Chổi quét", category: "tech" },
+                            { name: "Lọ hoa", category: "tech" },
+                            { name: "Hạt lúa", category: "natural" },
+                            { name: "Rôbốt", category: "tech" },
+                            { name: "Cây hoa", category: "natural" },
+                            { name: "Điện thoại", category: "tech" },
+                            { name: "Ngôi nhà", category: "tech" },
+                            { name: "Sương mù", category: "natural" }
+                        ],
+                        explanation: "<strong>Giải thích:</strong> Con gà, Đất, Hạt lúa, Cây hoa, Sương mù có sẵn trong tự nhiên. Chổi quét, Lọ hoa, Rôbốt, Điện thoại, Ngôi nhà do con người tạo ra."
+                    }
+                ]
+            },
+            muc2: {
+                title: "Mục 2. Các câu điền khuyết (Kéo thả đáp án)",
+                subtitle: "Hướng dẫn: Em hãy kéo thẻ từ bên trên thả vào ô trống thích hợp (hoặc nhấn chọn thẻ từ rồi nhấn vào ô trống nếu dùng điện thoại/máy tính bảng).",
+                questions: [
+                    {
+                        id: "dnd_1",
+                        text: "Bài 1. Hoàn thiện thông tin về Đài truyền hình và Tivi:",
+                        wordBank: ["sản xuất", "ăng ten", "cáp truyền hình", "thu tín hiệu"],
+                        segments: [
+                            { text: "Đài truyền hình là nơi " },
+                            { blank: "sản xuất" },
+                            { text: " các chương trình truyền hình, phát tín hiệu truyền hình qua " },
+                            { blank: "ăng ten" },
+                            { text: " hoặc truyền qua " },
+                            { blank: "cáp truyền hình" },
+                            { text: ". Tivi là thiết bị " },
+                            { blank: "thu tín hiệu" },
+                            { text: " truyền hình, phát hình ảnh qua màn hình và âm thanh ra loa." }
+                        ],
+                        explanation: "<strong>Giải thích:</strong> Đài truyền hình <em>sản xuất</em> chương trình, phát qua <em>ăng ten</em> hoặc <em>cáp truyền hình</em>. Tivi là thiết bị <em>thu tín hiệu</em>."
+                    },
+                    {
+                        id: "dnd_2",
+                        text: "Bài 2. Phân biệt Đài truyền hình và Máy thu thanh:",
+                        wordBank: ["Đài truyền hình", "Máy thu thanh"],
+                        segments: [
+                            { blank: "Đài truyền hình" },
+                            { text: " là nơi sản xuất các chương trình phát thanh và phát tín hiệu truyền hình qua ăng ten.<br>" },
+                            { blank: "Máy thu thanh" },
+                            { text: " là thiết bị thu nhận các tín hiệu truyền thanh qua ăng ten và phát ra loa." }
+                        ],
+                        explanation: "<strong>Giải thích:</strong> <em>Đài truyền hình</em> là nơi sản xuất và phát sóng; <em>Máy thu thanh</em> là thiết bị thu tín hiệu âm thanh và phát ra loa."
+                    },
+                    {
+                        id: "dnd_3",
+                        text: "Bài 3. Cách đặt đèn học đúng cách và an toàn:",
+                        wordBank: ["chắc chắn", "trái", "phải", "chiếu thẳng"],
+                        segments: [
+                            { text: "Đặt đèn học ở vị trí " },
+                            { blank: "chắc chắn" },
+                            { text: " phía bên " },
+                            { blank: "trái" },
+                            { text: " người học (đối với người thuận tay phải). Điều chỉnh hướng chiếu sáng để ánh sáng không " },
+                            { blank: "chiếu thẳng" },
+                            { text: " vào mắt, gây chói mắt." }
+                        ],
+                        explanation: "<strong>Giải thích:</strong> Đặt đèn ở vị trí <em>chắc chắn</em>, bên <em>trái</em> để không bị bóng tay che khuất chữ, và tránh để ánh sáng <em>chiếu thẳng</em> vào mắt."
+                    },
+                    {
+                        id: "dnd_4",
+                        text: "Bài 4. (Mở rộng) Tác dụng các bộ phận của quạt điện:",
+                        wordBank: ["Giữ quạt đứng vững", "Tạo ra gió", "Bảo vệ cánh quạt", "Điều chỉnh tốc độ"],
+                        segments: [
+                            { text: "• Đế quạt: " },
+                            { blank: "Giữ quạt đứng vững" },
+                            { text: ".<br>• Cánh quạt: " },
+                            { blank: "Tạo ra gió" },
+                            { text: ".<br>• Lồng quạt: " },
+                            { blank: "Bảo vệ cánh quạt" },
+                            { text: " và an toàn cho người dùng.<br>• Nút điều khiển: Bật, tắt và " },
+                            { blank: "Điều chỉnh tốc độ" },
+                            { text: " quay của cánh quạt." }
+                        ],
+                        explanation: "<strong>Giải thích:</strong> Mỗi bộ phận trên quạt điện đảm nhận một nhiệm vụ riêng giúp quạt hoạt động an toàn và hiệu quả."
+                    }
+                ]
+            },
+            muc3: {
+                title: "Mục 3. Các câu hỏi tự luận",
+                subtitle: "Em hãy tự suy nghĩ và viết câu trả lời vào ô bên dưới, sau đó nhấn 'Xem gợi ý đáp án' để đối chiếu nhé!",
+                questions: [
+                    {
+                        id: "es_1",
+                        text: "Câu 1. Em hãy nêu một tình huống không an toàn khi sử dụng sản phẩm công nghệ trong gia đình và chỉ rõ cách xử lí?",
+                        sampleAnswer: "<strong>Gợi ý trả lời:</strong><br>• <em>Tình huống:</em> Phát hiện dây điện của quạt hoặc nồi cơm điện bị đứt hở, có tia lửa điện hoặc bốc khói.<br>• <em>Cách xử lí:</em> Tuyệt đối không chạm tay vào thiết bị hay dây điện. Nhanh chóng lùi ra xa và báo ngay cho người lớn (bố mẹ, ông bà) để ngắt cầu dao điện và sửa chữa."
+                    },
+                    {
+                        id: "es_2",
+                        text: "Câu 2. Em hãy nêu các bước thực hành sử dụng máy thu thanh (ra-đi-ô)?",
+                        sampleAnswer: "<strong>Gợi ý trả lời (4 bước):</strong><br>1. Bật công tắc nguồn.<br>2. Chọn kênh phát thanh muốn nghe.<br>3. Điều chỉnh âm lượng vừa nghe.<br>4. Tắt nguồn khi không sử dụng."
+                    },
+                    {
+                        id: "es_3",
+                        text: "Câu 3. Có mấy bước sử dụng đèn học, đó là những bước nào?",
+                        sampleAnswer: "<strong>Gợi ý trả lời (4 bước):</strong><br>1. Đặt đèn ở vị trí chắc chắn, phù hợp trên bàn học (thường ở phía bên trái).<br>2. Bật công tắc đèn.<br>3. Điều chỉnh độ cao, độ sáng và hướng chiếu sáng phù hợp để không chói mắt.<br>4. Tắt đèn khi không sử dụng."
+                    },
+                    {
+                        id: "es_4",
+                        text: "Câu 4. Khi gặp phải tình huống không an toàn về điện xảy ra, em cần làm gì?",
+                        sampleAnswer: "<strong>Gợi ý trả lời:</strong><br>1. Giữ bình tĩnh, không hoảng loạn.<br>2. Tuyệt đối không tự ý chạm vào người bị nạn hay nguồn điện.<br>3. Nhanh chóng di chuyển ra xa khu vực nguy hiểm.<br>4. Gọi ngay cho người lớn (bố mẹ, thầy cô) hoặc người xung quanh đến giúp đỡ."
+                    },
+                    {
+                        id: "es_5",
+                        text: "Câu 5. (Mở rộng) Em hãy kể tên 3 sản phẩm công nghệ trong gia đình em và nêu tác dụng của từng sản phẩm?",
+                        sampleAnswer: "<strong>Gợi ý trả lời:</strong><br>• <em>Nồi cơm điện:</em> Dùng để nấu cơm.<br>• <em>Tủ lạnh:</em> Dùng để bảo quản thực phẩm tươi ngon.<br>• <em>Máy giặt:</em> Dùng để giặt sạch quần áo."
+                    }
+                ]
+            }
+        };
+
+        let currentTab = 'muc1';
+        let solvedQuestions = new Set();
+        let selectedChipElement = null; // Hỗ trợ nhấn-chọn trên thiết bị cảm ứng
+
+        function showToast(msg, icon = "✨") {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            document.getElementById('toast-icon').innerText = icon;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 2500);
+        }
+
+        function addScore(qId) {
+            if (!solvedQuestions.has(qId)) {
+                solvedQuestions.add(qId);
+                document.getElementById('global-score').innerText = solvedQuestions.size;
+            }
+        }
+
+        function switchTab(tabKey) {
+            currentTab = tabKey;
+            selectedChipElement = null;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-5 sm:px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base transition-all shadow-sm bg-white text-slate-600 hover:bg-sky-50 border border-slate-200";
+            });
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            activeBtn.className = "tab-btn px-5 sm:px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base transition-all shadow-md bg-sky-600 text-white ring-4 ring-sky-200";
+            
+            renderSection(tabKey);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function getCeilingFanSVG() {
+            return `
+            <div class="my-4 flex justify-center bg-slate-50 p-6 rounded-2xl border border-dashed border-slate-300">
+                <svg width="240" height="140" viewBox="0 0 240 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M105 10 H135 L130 22 H110 Z" fill="#334155"/>
+                    <rect x="117" y="22" width="6" height="40" fill="#475569"/>
+                    <path d="M115 65 L20 40 L18 52 L115 72 Z" fill="#1e293b"/>
+                    <path d="M125 65 L220 40 L222 52 L125 72 Z" fill="#1e293b"/>
+                    <path d="M115 75 L95 130 L110 132 L125 75 Z" fill="#0f172a"/>
+                    <ellipse cx="120" cy="70" rx="22" ry="12" fill="#334155"/>
+                    <ellipse cx="120" cy="70" rx="10" ry="5" fill="#64748b"/>
+                </svg>
+            </div>`;
+        }
+
+        function renderSection(tabKey) {
+            const data = bankData[tabKey];
+            const container = document.getElementById('quiz-container');
+            
+            let html = `
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sky-100 text-center mb-6">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-sky-700">${data.title}</h2>
+                    <p class="text-slate-500 text-sm mt-1">${data.subtitle}</p>
+                </div>
+            `;
+
+            if (tabKey === 'muc1') {
+                data.questions.forEach(q => {
+                    html += `<div class="question-card bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200" id="card-${q.id}">`;
+                    html += `<p class="font-bold text-base sm:text-lg text-slate-800 mb-3">${q.text}</p>`;
+                    if (q.hasSvgFan) html += getCeilingFanSVG();
+
+                    if (q.type === 'mcq') {
+                        html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">`;
+                        q.options.forEach((opt, idx) => {
+                            html += `
+                                <label class="flex items-start gap-3 p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 cursor-pointer transition-all">
+                                    <input type="radio" name="${q.id}" value="${idx}" class="mt-1 w-5 h-5 text-sky-600 focus:ring-sky-500">
+                                    <span class="font-semibold text-slate-700 text-sm sm:text-base">${opt}</span>
+                                </label>
+                            `;
+                        });
+                        html += `</div>`;
+                        html += `<button onclick="checkMCQ('${q.id}', ${q.answer})" class="mt-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow-sm transition-all text-sm">Kiểm tra & Giải thích</button>`;
+                    } else if (q.type === 'true_false') {
+                        html += `<div class="space-y-3 my-4">`;
+                        q.statements.forEach((st, idx) => {
+                            html += `
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+                                    <span class="font-semibold text-slate-700">${st.text}</span>
+                                    <div class="flex gap-2 shrink-0">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="${q.id}_${idx}" value="Đ" class="peer sr-only">
+                                            <span class="px-4 py-1.5 rounded-xl border-2 border-slate-200 bg-white font-bold text-slate-600 peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:border-emerald-500 transition-all inline-block">Đúng (Đ)</span>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="${q.id}_${idx}" value="S" class="peer sr-only">
+                                            <span class="px-4 py-1.5 rounded-xl border-2 border-slate-200 bg-white font-bold text-slate-600 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:border-rose-500 transition-all inline-block">Sai (S)</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        html += `</div>`;
+                        html += `<button onclick="checkTrueFalse('${q.id}')" class="mt-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow-sm transition-all text-sm">Kiểm tra & Giải thích</button>`;
+                    } else if (q.type === 'classify') {
+                        html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">`;
+                        q.items.forEach((item, idx) => {
+                            html += `
+                                <div class="flex items-center justify-between gap-2 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                                    <span class="font-bold text-slate-700">${item.name}</span>
+                                    <select id="${q.id}_item_${idx}" data-ans="${item.category}" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                                        <option value="">-- Chọn nhóm --</option>
+                                        <option value="natural">Đối tượng tự nhiên</option>
+                                        <option value="tech">Sản phẩm công nghệ</option>
+                                    </select>
+                                </div>
+                            `;
+                        });
+                        html += `</div>`;
+                        html += `<button onclick="checkClassify('${q.id}', ${q.items.length})" class="mt-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow-sm transition-all text-sm">Kiểm tra & Giải thích</button>`;
+                    }
+
+                    html += `<div id="exp-${q.id}" class="hidden mt-4 p-4 rounded-2xl text-sm leading-relaxed border"></div>`;
+                    html += `</div>`;
+                });
+            } else if (tabKey === 'muc2') {
+                data.questions.forEach(q => {
+                    html += `<div class="question-card bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200" id="card-${q.id}">`;
+                    html += `<p class="font-bold text-base sm:text-lg text-slate-800 mb-3">${q.text}</p>`;
+                    
+                    // Kho từ để kéo thả
+                    html += `<div class="mb-4 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                        <span class="text-xs font-extrabold text-amber-800 uppercase block mb-2">Kéo thả (hoặc chạm chọn) từ bên dưới:</span>
+                        <div class="flex flex-wrap gap-2" id="bank-${q.id}">`;
+                    // Xáo trộn nhẹ hiển thị
+                    const shuffled = [...q.wordBank].sort(() => Math.random() - 0.5);
+                    shuffled.forEach((word, wIdx) => {
+                        html += `<div draggable="true" 
+                                      ondragstart="handleDragStart(event, '${q.id}')" 
+                                      onclick="handleChipClick(this, '${q.id}')"
+                                      data-word="${word}" 
+                                      data-qid="${q.id}"
+                                      class="drag-chip px-3.5 py-2 bg-white text-sky-800 font-bold text-sm rounded-xl shadow-sm border-2 border-sky-200 hover:border-sky-400">
+                                    ${word}
+                                 </div>`;
+                    });
+                    html += `</div></div>`;
+
+                    // Nội dung câu có ô trống thả vào
+                    html += `<div class="text-slate-700 font-semibold leading-loose text-base bg-slate-50 p-5 rounded-2xl border border-slate-200 mb-4">`;
+                    q.segments.forEach((seg, sIdx) => {
+                        if (seg.text) {
+                            html += seg.text;
+                        }
+                        if (seg.blank) {
+                            html += `<span class="drop-zone mx-1.5 my-1 px-3 py-1 rounded-xl border-2 border-dashed border-sky-400 bg-white text-sky-700 font-extrabold text-sm cursor-pointer"
+                                           data-qid="${q.id}"
+                                           data-ans="${seg.blank}"
+                                           ondragover="handleDragOver(event)"
+                                           ondragleave="handleDragLeave(event)"
+                                           ondrop="handleDrop(event, '${q.id}')"
+                                           onclick="handleZoneClick(this, '${q.id}')">?</span>`;
+                        }
+                    });
+                    html += `</div>`;
+
+                    html += `<div class="flex flex-wrap gap-2">
+                        <button onclick="checkDragDrop('${q.id}')" class="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow-sm transition-all text-sm">Kiểm tra & Giải thích</button>
+                        <button onclick="resetDragDrop('${q.id}')" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl transition-all text-sm">Làm lại</button>
+                    </div>`;
+                    html += `<div id="exp-${q.id}" class="hidden mt-4 p-4 rounded-2xl text-sm leading-relaxed border"></div>`;
+                    html += `</div>`;
+                });
+            } else if (tabKey === 'muc3') {
+                data.questions.forEach(q => {
+                    html += `<div class="question-card bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200" id="card-${q.id}">`;
+                    html += `<p class="font-bold text-base sm:text-lg text-slate-800 mb-3">${q.text}</p>`;
+                    html += `<textarea rows="3" placeholder="Em hãy viết câu trả lời của mình vào đây..." class="w-full p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-sky-400 focus:outline-none text-slate-700 font-medium my-2"></textarea>`;
+                    html += `<button onclick="toggleEssay('${q.id}')" class="mt-2 px-5 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl shadow-sm transition-all text-sm">Xem gợi ý đáp án</button>`;
+                    html += `<div id="exp-${q.id}" class="hidden mt-4 p-4 rounded-2xl text-sm leading-relaxed border"></div>`;
+                    html += `</div>`;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        // ====== XỬ LÝ KÉO THẢ & CHẠM CHỌN ======
+        let draggedWord = null;
+        let draggedQId = null;
+
+        function handleDragStart(e, qId) {
+            draggedWord = e.target.getAttribute('data-word');
+            draggedQId = qId;
+            e.dataTransfer.setData('text/plain', draggedWord);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, qId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            const word = e.dataTransfer.getData('text/plain') || draggedWord;
+            if (draggedQId === qId && word) {
+                placeWordInZone(e.currentTarget, word);
+            }
+        }
+
+        function handleChipClick(chipEl, qId) {
+            // Bỏ chọn chip cũ nếu có
+            document.querySelectorAll('.drag-chip').forEach(c => c.classList.remove('selected-chip'));
+            if (selectedChipElement === chipEl) {
+                selectedChipElement = null;
+            } else {
+                selectedChipElement = chipEl;
+                chipEl.classList.add('selected-chip');
+            }
+        }
+
+        function handleZoneClick(zoneEl, qId) {
+            if (selectedChipElement && selectedChipElement.getAttribute('data-qid') === qId) {
+                const word = selectedChipElement.getAttribute('data-word');
+                placeWordInZone(zoneEl, word);
+                selectedChipElement.classList.remove('selected-chip');
+                selectedChipElement = null;
+            } else if (zoneEl.innerText !== '?') {
+                // Nếu click vào ô đã có từ mà không chọn chip nào -> xóa từ đó
+                zoneEl.innerText = '?';
+                zoneEl.classList.remove('bg-sky-100', 'border-solid', 'bg-emerald-50', 'border-emerald-500', 'bg-rose-50', 'border-rose-500');
+                zoneEl.classList.add('bg-white', 'border-dashed', 'border-sky-400');
+            }
+        }
+
+        function placeWordInZone(zoneEl, word) {
+            zoneEl.innerText = word;
+            zoneEl.classList.remove('border-dashed', 'bg-emerald-50', 'border-emerald-500', 'bg-rose-50', 'border-rose-500');
+            zoneEl.classList.add('bg-sky-100', 'border-solid', 'border-sky-500');
+        }
+
+        function checkDragDrop(qId) {
+            const card = document.getElementById(`card-${qId}`);
+            const zones = card.querySelectorAll('.drop-zone');
+            const expBox = document.getElementById(`exp-${qId}`);
+            const qObj = bankData.muc2.questions.find(q => q.id === qId);
+            let correctCount = 0;
+
+            zones.forEach(z => {
+                const userWord = z.innerText.trim().toLowerCase();
+                const ansWord = z.getAttribute('data-ans').trim().toLowerCase();
+                z.classList.remove('bg-sky-100', 'border-sky-500', 'bg-emerald-50', 'border-emerald-500', 'bg-rose-50', 'border-rose-500');
+                if (userWord === ansWord) {
+                    z.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
+                    correctCount++;
+                } else {
+                    z.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-800');
+                }
+            });
+
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+            if (correctCount === zones.length) {
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                expBox.innerHTML = `<div class="font-extrabold text-emerald-700 mb-1">🎉 Tuyệt vời! Em kéo thả đúng hết rồi!</div>${qObj.explanation}`;
+                addScore(qId);
+                showToast("Điền khuyết chính xác! +1 điểm", "🎉");
+            } else {
+                expBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                expBox.innerHTML = `<div class="font-extrabold text-rose-700 mb-1">Em đúng ${correctCount}/${zones.length} ô. Ô màu đỏ chưa đúng, xem giải thích nhé:</div>${qObj.explanation}`;
+            }
+        }
+
+        function resetDragDrop(qId) {
+            const card = document.getElementById(`card-${qId}`);
+            card.querySelectorAll('.drop-zone').forEach(z => {
+                z.innerText = '?';
+                z.className = "drop-zone mx-1.5 my-1 px-3 py-1 rounded-xl border-2 border-dashed border-sky-400 bg-white text-sky-700 font-extrabold text-sm cursor-pointer";
+            });
+            document.getElementById(`exp-${qId}`).classList.add('hidden');
+        }
+
+        // ====== XỬ LÝ TRẮC NGHIỆM, ĐÚNG/SAI, PHÂN LOẠI, TỰ LUẬN ======
+        function checkMCQ(qId, correctIndex) {
+            const selected = document.querySelector(`input[name="${qId}"]:checked`);
+            const expBox = document.getElementById(`exp-${qId}`);
+            const qObj = bankData.muc1.questions.find(q => q.id === qId);
+
+            if (!selected) {
+                showToast("Em hãy chọn một đáp án trước nhé!", "⚠️");
+                return;
+            }
+
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+            if (parseInt(selected.value) === correctIndex) {
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                expBox.innerHTML = `<div class="font-extrabold text-emerald-700 mb-1">🎉 Chính xác! Giỏi lắm!</div>${qObj.explanation}`;
+                addScore(qId);
+                showToast("Chính xác! +1 điểm", "🎉");
+            } else {
+                expBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                expBox.innerHTML = `<div class="font-extrabold text-rose-700 mb-1">😅 Chưa đúng rồi! Em xem giải thích nhé:</div>${qObj.explanation}`;
+                showToast("Chưa đúng rồi, xem giải thích nhé!", "💡");
+            }
+        }
+
+        function checkTrueFalse(qId) {
+            const expBox = document.getElementById(`exp-${qId}`);
+            const qObj = bankData.muc1.questions.find(q => q.id === qId);
+            let correctCount = 0;
+            const total = qObj.statements.length;
+
+            qObj.statements.forEach((st, idx) => {
+                const checked = document.querySelector(`input[name="${qId}_${idx}"]:checked`);
+                if (checked && checked.value === st.answer) correctCount++;
+            });
+
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+            const detailAns = qObj.statements.map(s => `• ${s.text} → <strong>${s.answer}</strong>`).join('<br>');
+            
+            if (correctCount === total) {
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                expBox.innerHTML = `<div class="font-extrabold text-emerald-700 mb-1">🎉 Đúng hết rồi! Giỏi quá!</div><div class="mb-2">${detailAns}</div>${qObj.explanation}`;
+                addScore(qId);
+                showToast("Đúng/Sai chính xác! +1 điểm", "🎉");
+            } else {
+                expBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                expBox.innerHTML = `<div class="font-extrabold text-rose-700 mb-1">Em đúng ${correctCount}/${total}. Đáp án đúng là:</div><div class="mb-2">${detailAns}</div>${qObj.explanation}`;
+            }
+        }
+
+        function checkClassify(qId, total) {
+            const expBox = document.getElementById(`exp-${qId}`);
+            const qObj = bankData.muc1.questions.find(q => q.id === qId);
+            let correctCount = 0;
+
+            for (let i = 0; i < total; i++) {
+                const sel = document.getElementById(`${qId}_item_${i}`);
+                sel.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+                if (sel.value === sel.getAttribute('data-ans')) {
+                    sel.classList.add('border-emerald-500', 'bg-emerald-50');
+                    correctCount++;
+                } else {
+                    sel.classList.add('border-rose-500', 'bg-rose-50');
+                }
+            }
+
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+            if (correctCount === total) {
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                expBox.innerHTML = `<div class="font-extrabold text-emerald-700 mb-1">🎉 Xuất sắc! Em phân loại đúng ${correctCount}/${total}!</div>${qObj.explanation}`;
+                addScore(qId);
+                showToast("Phân loại đúng hết! +1 điểm", "🎉");
+            } else {
+                expBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                expBox.innerHTML = `<div class="font-extrabold text-rose-700 mb-1">Em đúng ${correctCount}/${total}. Hãy xem lại giải thích nhé:</div>${qObj.explanation}`;
+            }
+        }
+
+        function toggleEssay(qId) {
+            const expBox = document.getElementById(`exp-${qId}`);
+            const qObj = bankData.muc3.questions.find(q => q.id === qId);
+            expBox.classList.toggle('hidden');
+            expBox.className = "mt-4 p-4 rounded-2xl text-sm leading-relaxed border bg-indigo-50 border-indigo-200 text-indigo-950";
+            expBox.innerHTML = qObj.sampleAnswer;
+        }
+
+        window.onload = function() {
+            renderSection('muc1');
+        };
+    </script>
+</body>
+</html>
